@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitGenius AI - Mind & Body Coach</title>
+    <style>
+        :root { --neon: #00ffcc; --bg: #050505; --card: #111; --gold: #ffcc00; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+        .container { width: 95%; max-width: 550px; padding: 20px; }
+
+        .card { background: var(--card); padding: 30px; border-radius: 25px; border: 1px solid #333; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        .step { display: none; }
+        .step.active { display: block; animation: fadeIn 0.4s; }
+        
+        h2 { color: var(--neon); margin-top: 0; }
+        input, select { width: 100%; padding: 15px; margin: 10px 0; border-radius: 12px; border: 1px solid #333; background: #000; color: white; font-size: 16px; box-sizing: border-box; outline: none; }
+        input:focus, select:focus { border-color: var(--neon); }
+        
+        .days-selector { display: flex; justify-content: space-between; margin: 15px 0; flex-wrap: wrap; gap: 5px; }
+        .day-check { background: #222; padding: 10px; border-radius: 8px; cursor: pointer; flex: 1; min-width: 50px; text-align: center; font-size: 16px; font-weight: bold; border: 1px solid #444; transition: 0.2s; }
+        .day-check.selected { background: var(--neon); color: black; border-color: white; transform: scale(1.05); }
+
+        .btn { background: var(--neon); color: black; border: none; padding: 18px; border-radius: 12px; font-weight: bold; cursor: pointer; width: 100%; font-size: 18px; transition: 0.3s; margin-top: 10px; }
+        .btn:hover { transform: scale(1.02); box-shadow: 0 0 20px var(--neon); }
+
+        #main-app { display: none; width: 100%; text-align: center; }
+        .workout-card { background: var(--card); padding: 25px; border-radius: 30px; border: 2px solid var(--neon); position: relative; }
+        .real-time { font-size: 14px; color: var(--neon); margin-bottom: 10px; font-weight: bold; }
+        .day-badge { background: var(--neon); color: black; padding: 5px 15px; border-radius: 20px; font-weight: bold; position: absolute; top: -15px; right: 20px; }
+        
+        .workout-list { text-align: right; margin: 20px 0; }
+        .ex-item { background: #1a1a1a; padding: 15px; border-radius: 12px; margin-bottom: 12px; border-right: 4px solid var(--neon); }
+        .ex-item b { color: var(--neon); display: block; font-size: 1.1em; }
+        .ex-item span { color: #bbb; font-size: 0.9em; display: block; margin-top: 5px; line-height: 1.4; }
+
+        .learning-card { border-color: var(--gold); }
+        .learning-item { border-right-color: var(--gold); }
+        .learning-item b { color: var(--gold); }
+        .learning-badge { background: var(--gold); }
+
+        .progress-bar { width: 100%; height: 8px; background: #222; border-radius: 10px; margin-top: 25px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--neon); width: 0%; transition: 1s; }
+        
+        .disclaimer { font-size: 10px; color: #444; margin-top: 40px; border-top: 1px solid #222; padding-top: 10px; line-height: 1.5; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-flow" class="card">
+        <div id="step1" class="step active">
+            <h2>FitGenius AI</h2>
+            <p>שלום! הכנס את שמך כדי להתחיל:</p>
+            <input type="text" id="inName" placeholder="השם שלך">
+            <button class="btn" onclick="toStep(2)">המשך</button>
+        </div>
+
+        <div id="step2" class="step">
+            <h2>התאמה אישית</h2>
+            <p>איפה תתאמן?</p>
+            <select id="inLoc">
+                <option value="בית">בית (משקל גוף בלבד)</option>
+                <option value="חדר כושר">חדר כושר (מכשירים ומשקולות)</option>
+            </select>
+            <p>כמה זמן תרצה להקדיש לכל אימון?</p>
+            <select id="inDuration">
+                <option value="30">30 דקות</option>
+                <option value="60">שעה אחת</option>
+                <option value="90">שעה וחצי</option>
+                <option value="120">שעתיים (אקסטרים)</option>
+            </select>
+            <button class="btn" onclick="toStep(3)">המשך</button>
+        </div>
+
+        <div id="step3" class="step">
+            <h2>ניהול לו"ז שבועי</h2>
+            <p>סמן את הימים בהם תתאמן <b>אימון פיזי</b>: <br><small>(בימים הריקים תהיה משימת קריאת ספר ולמידה)</small></p>
+            <div class="days-selector">
+                <div class="day-check" onclick="toggleDay(this, 0)">א'</div>
+                <div class="day-check" onclick="toggleDay(this, 1)">ב'</div>
+                <div class="day-check" onclick="toggleDay(this, 2)">ג'</div>
+                <div class="day-check" onclick="toggleDay(this, 3)">ד'</div>
+                <div class="day-check" onclick="toggleDay(this, 4)">ה'</div>
+                <div class="day-check" onclick="toggleDay(this, 5)">ו'</div>
+                <div class="day-check" onclick="toggleDay(this, 6)">ש'</div>
+            </div>
+            <button class="btn" onclick="finishQuiz()">צור לי את התוכנית!</button>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <div class="workout-card" id="cardElement">
+            <div id="virtualTime" class="real-time"></div>
+            <div class="day-badge" id="dayLabel">יום 1</div>
+            <h1 id="userHello">שלום!</h1>
+            <p id="planInfo" style="color:#aaa; font-size: 0.9em; margin-bottom: 20px;"></p>
+            
+            <div class="workout-list" id="workoutList"></div>
+
+            <button class="btn" onclick="completeDay()">סיימתי את המשימה ✅</button>
+        </div>
+
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <p id="progressStat" style="font-size:11px; color:#555; margin-top:8px;">0/30 הושלמו</p>
+
+        <div class="disclaimer">
+            <b>הבהרת AI:</b> תוכנית זו הופקה ע"י בינה מלאכותית (AI) והיא מוצעת בחינם. המידע עשוי להכיל טעויות. ביצוע התרגילים והקריאה הם באחריות המשתמש בלבד.
+        </div>
+        <button onclick="resetApp()" style="background:none; border:none; color:#333; font-size:10px; margin-top:15px; cursor:pointer; text-decoration:underline;">איפוס והתחלה מחדש</button>
+    </div>
+</div>
+
+<script>
+    var day = 1;
+    var userName = '';
+    var loc = '';
+    var dur = 30;
+    var trainDays = [];
+    var startDayOfWeek = 0;
+
+    var weekDaysNames = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+
+    var homePool = [
+        {t:"כוח פלג גוף עליון", ex:[{n:"שכיבות סמיכה רגילות", r:"15"}, {n:"שכיבות סמיכה יהלום", r:"10"}, {n:"פלאנק", r:"60 ש'"}, {n:"מטפסי הרים", r:"45 ש'"}, {n:"טבילות יד אחורית", r:"12"}, {n:"בורפיז", r:"10"}]},
+        {t:"אימון רגליים", ex:[{n:"סקוואט", r:"20"}, {n:"לאנג'ים", r:"12 לכל רגל"}, {n:"סקוואט קפיצה", r:"12"}, {n:"גשר ישבן", r:"20"}, {n:"עליית תאומים", r:"25"}, {n:"ישיבת קיר", r:"45 ש'"}]},
+        {t:"בטן וליבה", ex:[{n:"כפיפות בטן", r:"25"}, {n:"פלאנק סטטי", r:"60 ש'"}, {n:"הרמות רגליים", r:"15"}, {n:"אופניים לבטן", r:"30"}, {n:"פיתול רוסי", r:"20"}, {n:"V-Ups", r:"12"}]}
+    ];
+
+    var gymPool = [
+        {t:"חזה ויד אחורית", ex:[{n:"לחיצת חזה", r:"10"}, {n:"לחיצת כתפיים", r:"10"}, {n:"פשיטת מרפקים", r:"12"}, {n:"פרפר במכונה", r:"12"}, {n:"מקבילים", r:"10"}, {n:"קרוסאובר בכבלים", r:"12"}]},
+        {t:"גב ויד קדמית", ex:[{n:"מתח", r:"8"}, {n:"פולי עליון", r:"12"}, {n:"חתירה במכונה", r:"12"}, {n:"כפיפת מרפקים", r:"12"}, {n:"חתירה יד אחת", r:"10 לכל יד"}, {n:"משיכת פנים", r:"15"}]},
+        {t:"רגליים מלא", ex:[{n:"סקוואט עם מוט", r:"8"}, {n:"לחיצת רגליים", r:"12"}, {n:"פשיטת ברכיים", r:"15"}, {n:"כפיפת ברכיים", r:"15"}, {n:"עליית תאומים", r:"20"}, {n:"הרחקת ירכיים", r:"15"}]}
+    ];
+
+    var readingMissions = [
+        "קרא 15 עמודים בספר שלך וסכם בלב את התובנה הכי חשובה.",
+        "הקדש 30 דקות לקריאת ספר התפתחות אישית וסמן 3 משפטים שאהבת.",
+        "קרא פרק שלם בספר וכתוב לעצמך איך הוא מתקשר לחיים שלך.",
+        "קרא 10 עמודים בספר ונסה להסביר למישהו אחר מה למדת היום.",
+        "קריאה של 20 דקות רצופות ללא הסחות דעת (טלפון רחוק!).",
+        "קרא בספר שלך ונסה למצוא רעיון אחד שתוכל ליישם כבר מחר."
+    ];
+
+    function toStep(n) {
+        var steps = document.querySelectorAll('.step');
+        for (var i = 0; i < steps.length; i++) steps[i].classList.remove('active');
+        document.getElementById('step' + n).classList.add('active');
+    }
+
+    function toggleDay(el, dayIdx) {
+        el.classList.toggle('selected');
+        var idx = trainDays.indexOf(dayIdx);
+        if (idx > -1) { trainDays.splice(idx, 1); } else { trainDays.push(dayIdx); }
+    }
+
+    function finishQuiz() {
+        userName = document.getElementById('inName').value || "חבר";
+        loc = document.getElementById('inLoc').value;
+        dur = parseInt(document.getElementById('inDuration').value);
+        day = 1;
+        if (trainDays.length === 0) { alert("חובה לבחור ימי אימון!"); return; }
+        startDayOfWeek = new Date().getDay();
+        showApp();
+    }
+
+    function showApp() {
+        document.getElementById('quiz-flow').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        renderContent();
+    }
+
+    function renderContent() {
+        var currentVirtualDayOfWeek = (startDayOfWeek + day - 1) % 7;
+        var card = document.getElementById('cardElement');
+        var badge = document.getElementById('dayLabel');
+        
+        document.getElementById('virtualTime').innerText = "יום בשבוע: " + weekDaysNames[currentVirtualDayOfWeek];
+        document.getElementById('userHello').innerText = "שלום " + userName + "!";
+        document.getElementById('dayLabel').innerText = "יום " + day;
+
+        var html = "";
+        var numExercises = dur === 120 ? 6 : dur === 90 ? 5 : dur === 60 ? 4 : 3;
+
+        if (trainDays.indexOf(currentVirtualDayOfWeek) > -1) {
+            card.classList.remove('learning-card');
+            badge.className = 'day-badge';
+            document.getElementById('planInfo').innerText = "זמן אימון: " + dur + " דק' | סביבה: " + loc;
+
+            var pool = (loc === "בית") ? homePool : gymPool;
+            var todayWorkout = pool[day % pool.length];
+            var selected = todayWorkout.ex.slice(0, numExercises);
+
+            html += "<div class='ex-item'><b>💪 אימון יומי: " + todayWorkout.t + "</b><span>3-4 סטים לכל תרגיל | מנוחה 60 ש'.</span></div>";
+            for (var i = 0; i < selected.length; i++) {
+                html += "<div class='ex-item'><b>" + selected[i].n + "</b><span>" + selected[i].r + " חזרות</span></div>";
+            }
+        } else {
+            card.classList.add('learning-card');
+            badge.className = 'day-badge learning-badge';
+            document.getElementById('planInfo').innerText = "מיקוד היום: התפתחות וקריאה 📚";
+
+            var task = readingMissions[day % readingMissions.length];
+            html += "<div class='ex-item learning-item'><b>📚 משימת קריאה ולמידה</b><span>יום מנוחה לגוף - אימון למוח.</span></div>";
+            html += "<div class='ex-item learning-item'><b>המשימה שלך:</b><span>" + task + "</span></div>";
+        }
+
+        document.getElementById('workoutList').innerHTML = html;
+        document.getElementById('progressFill').style.width = ((day - 1) / 30 * 100) + "%";
+        document.getElementById('progressStat').innerText = (day - 1) + "/30 ימים הושלמו";
+    }
+
+    function completeDay() {
+        if (day < 30) {
+            day++;
+            renderContent();
+            window.scrollTo(0,0);
+        } else { alert("מזל טוב! סיימת 30 ימי אתגר!"); }
+    }
+
+    function resetApp() {
+        if (confirm("לאפס הכל?")) { location.reload(); }
+    }
+</script>
+</body>
+</html>
